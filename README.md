@@ -25,7 +25,7 @@ These scripts use Blender's Python API (`bpy`). Blender's own FAQ says: "If you 
 2. `python3 selftest.py /path/to/blender`
 3. Or by hand: `blender -b -P scene3d.py -- scene=examples/scene_example.json kits=examples/kits_example.json here=. out=/tmp/f_ w=320 h=180 spp=8 still=0.5`
 
-Rigged characters (glTF with an armature): a character with `"rig":{"glb":"/path/Knight.glb"}` is imported, its named clips (Idle, Walking_A, Running_A, Cheer, ...) play through Blender's NLA across each action's time range, and a walk or run is speed-matched to the distance it covers (planted-foot speed measured on the clip). `probe=FILE` writes foot and root positions per frame instead of rendering. Only use glTF files whose licence lets you ship them (the Toon Studio program only accepts a hash-pinned CC0 list).
+Rigged characters (glTF with an armature): a character with `"rig":{"glb":"/path/Knight.glb"}` is imported, its named clips (Idle, Walking_A, Running_A, Cheer, ...) play through Blender's NLA across each action's time range, and a walk or run is speed-matched to the distance it covers (planted-foot speed measured on the clip). `"clips":{"walk":"<action name>"}` inside `rig` maps walk/run/idle/... to the file's own action names. Each clip gets a preflight (frames, loop seam, lowest-foot height range) printed and written by `probe`. `probe=FILE` writes foot and root positions per frame instead of rendering. Only use glTF files whose licence lets you ship them (the Toon Studio program only accepts a hash-pinned CC0 list).
 
 Options: `probe=FILE`, `w`, `h`, `spp`, `step`, `fps`, `engine=EEVEE`, `device=GPU`, `flat=1`, `alpha=1`, `outline=1`, `still=SECONDS`.
 

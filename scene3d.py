@@ -230,6 +230,17 @@ def rig_natural_speed(arm,act,fps):
         zmin=min(p.z for p in pts); st=[abs(b.y-a.y)*fps for a,b in zip(pts,pts[1:]) if a.z<zmin+0.02 and b.z<zmin+0.02]   # planted-foot speed
         if st: vs.append(sum(st)/len(st))
     return (sum(vs)/len(vs)) if vs else None
+def rig_preflight(arm,act):
+    """facts about a clip, printed and written by probe: frames, loop seam (largest bone jump between first and last pose), lowest-foot height range over the cycle, root travel"""
+    ad=arm.animation_data_create(); ad.action=act; f0,f1=int(act.frame_range[0]),int(act.frame_range[1]); feet=[b for b in arm.pose.bones if 'foot' in b.name.lower() and 'control' not in b.name.lower() and 'ik' not in b.name.lower()]
+    P={}; low=[]
+    for f in range(f0,f1+1):
+        sc.frame_set(f); P[f]=[(arm.matrix_world@b.matrix).translation.copy() for b in arm.pose.bones]
+        if feet: low.append(min((arm.matrix_world@b.matrix).translation.z for b in feet))
+    seam=max(((x-y).length for x,y in zip(P[f0],P[f1]))) if f1>f0 else 0.0
+    hips=[b for b in arm.pose.bones if b.name.lower() in ('hips','root','pelvis')]
+    ad.action=None
+    return {'frames':f1-f0+1,'seam_max_m':round(seam,4),'low_foot_z_min_m':round(min(low),4) if low else None,'low_foot_z_max_m':round(max(low),4) if low else None}
 def build_rigged(ch):
     cfg=ch['rig']; before=set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=cfg['glb']); new=[o for o in bpy.data.objects if o not in before]
@@ -237,19 +248,19 @@ def build_rigged(ch):
     for o in new:
         if o.name in RIG_HIDE and o.name not in show: o.hide_render=True; o.hide_viewport=True
     root=empty((0,0,0)); arm.parent=root
-    acts={a.name:a for a in bpy.data.actions}
+    acts={a.name:a for a in bpy.data.actions}; cmap=dict(RIG_CLIP); cmap.update(cfg.get('clips') or {})   # rig.clips maps walk/run/idle/... to this file's own action names
     for o in new:
         if o.animation_data and o.animation_data.action and o.type!='ARMATURE': pass
     ad=arm.animation_data_create(); ad.action=None
     nat={}
     for k in ('walk','run'):
-        a=acts.get(RIG_CLIP[k]); nat[k]=rig_natural_speed(arm,a,fps) if a else None
+        a=acts.get(cmap.get(k)); nat[k]=rig_natural_speed(arm,a,fps) if a else None
     zs=[(o.matrix_world@mathutils.Vector(v)).z for o in new if o.type=='MESH' and not o.hide_render for v in o.bound_box]
     H=max(zs) if zs else 1.8
     root.location=(ch['x'],ch['y'],0); root.rotation_euler=(0,0,math.radians(ch.get('face',0)))
     mouth=empty((0,0,0),root); mouth.scale=(0.1,0.1,0.1)
-    c=dict(root=root,arms=[empty((0,0,0),root),empty((0,0,0),root)],head=empty((0,0,0),root),mouth=mouth,S=1.0,hz=H,x=ch['x'],y=ch['y'],face=math.radians(ch.get('face',0)),mouth0=tuple(mouth.scale),tools={},lids=[],brows=[],rig=dict(arm=arm,acts=acts,nat=nat,tracks=0))
-    base=acts.get(RIG_CLIP['idle'])
+    c=dict(root=root,arms=[empty((0,0,0),root),empty((0,0,0),root)],head=empty((0,0,0),root),mouth=mouth,S=1.0,hz=H,x=ch['x'],y=ch['y'],face=math.radians(ch.get('face',0)),mouth0=tuple(mouth.scale),tools={},lids=[],brows=[],rig=dict(arm=arm,acts=acts,nat=nat,tracks=0,map=cmap,pre={n:rig_preflight(arm,a) for n,a in acts.items()}))
+    base=acts.get(cmap.get('idle'))
     if base: rig_strip(c,base,0.0,dur,1.0,'idle',base_track=True)
     return c
 def rig_strip(c,act,t0,t1,rate,name,base_track=False):
@@ -267,14 +278,14 @@ def rig_action(c,ac):
         ang=math.atan2(tx-sx_,-(ty_-sy_)) if D>0.01 else c['face']
         r.location=(sx_,sy_,0); r.rotation_euler=(0,0,c['face']); key(r,'location',t0); key(r,'rotation_euler',t0)
         r.rotation_euler=(0,0,ang); key(r,'rotation_euler',min(t0+0.3,t1)); r.location=(tx,ty_,0); key(r,'location',t1); lin(r)
-        act=R['acts'].get(RIG_CLIP[ty]); v0=R['nat'].get(ty); v=D/max(0.01,t1-t0)
+        act=R['acts'].get(R['map'].get(ty)); v0=R['nat'].get(ty); v=D/max(0.01,t1-t0)
         rate=1.0 if not v0 or D<0.01 else min(2.5,max(0.4,v/v0))
         if v0 and D>=0.01 and abs(rate-v/v0)>1e-6: print('rig: speed',round(v,2),'m/s is outside what the %s clip can match (natural %.2f); feet will slide'%(ty,v0))
         if act: rig_strip(c,act,t0,t1,rate,'%s_%d'%(ty,R['tracks']))
         c['x'],c['y'],c['face']=tx,ty_,ang; return
     if ty=='turn':
         r.rotation_euler=(0,0,c['face']); key(r,'rotation_euler',t0); c['face']=math.radians(ac.get('deg',180)); r.rotation_euler=(0,0,c['face']); key(r,'rotation_euler',t1); return
-    act=R['acts'].get(RIG_CLIP.get(ty,'Idle_Rig'))
+    act=R['acts'].get(R['map'].get(ty) or R['map'].get('idle'))
     if act: rig_strip(c,act,t0,t1,float(ac.get('speed',1.0)),'%s_%d'%(ty,R['tracks']))
 CH={}
 for ch in SC.get('chars',[]):
@@ -561,7 +572,7 @@ if args.get('probe'):
         arm=c['rig']['arm']; feet=[b for b in arm.pose.bones if b.name.lower() in ('foot.l','foot.r','foot_l','foot_r','footl','footr')] or [b for b in arm.pose.bones if 'foot' in b.name.lower() and 'control' not in b.name.lower() and 'ik' not in b.name.lower()]; rows=[]
         for f in range(sc.frame_start,sc.frame_end+1):
             sc.frame_set(f); rows.append({'f':f,'root':list(c['root'].matrix_world.translation),'feet':{b.name:list((arm.matrix_world@b.matrix).translation) for b in feet}})
-        out[cid]={'fps':fps,'rows':rows,'natural':c['rig']['nat']}
+        out[cid]={'fps':fps,'rows':rows,'natural':c['rig']['nat'],'preflight':c['rig']['pre'],'map':c['rig']['map']}
     json.dump(out,open(args['probe'],'w')); sys.exit(0)
 if args.get('still'): sc.frame_set(F(float(args['still']))); sc.render.filepath=args['out']; bpy.ops.render.render(write_still=True)
 else: bpy.ops.render.render(animation=True)
