@@ -172,13 +172,26 @@ for pr in SC.get('props',[]):
     # Hiding the blade does not touch the hand pose; the clip keeps the hand closed, so the draw reads.
     _bv = pr.get('blade_visible')
     if _bv:
+        # Hide the prop's meshes, not only its parent empty. Blender does not propagate a parent's
+        # hide_render to its children at render time, so keying the empty alone leaves the blade on
+        # screen in every frame. Found 5 Dec 2026 by rendering the pair: the empty was hidden and the
+        # blade was still there. The probe could not see it because it only reads objects that carry a
+        # hide_render fcurve.
+        _tg=[e]; _i=0
+        while _i<len(_tg):
+            _tg += [o for o in bpy.data.objects if o.parent is _tg[_i]]; _i+=1
         for _f, _vis in _bv:
-            e.hide_render = not bool(_vis); e.hide_viewport = not bool(_vis)
-            e.keyframe_insert('hide_render', frame=int(_f)); e.keyframe_insert('hide_viewport', frame=int(_f))
-        if e.animation_data and e.animation_data.action:
-            for _fc in e.animation_data.action.fcurves:
-                for _kp in _fc.keyframe_points: _kp.interpolation = 'CONSTANT'
-        _bv0 = bool(_bv[0][1]); e.hide_render = not _bv0; e.hide_viewport = not _bv0
+            for _o in _tg:
+                _o.hide_render = not bool(_vis); _o.hide_viewport = not bool(_vis)
+                _o.keyframe_insert('hide_render', frame=int(_f)); _o.keyframe_insert('hide_viewport', frame=int(_f))
+        for _o in _tg:
+            if _o.animation_data and _o.animation_data.action:
+                for _fc in _o.animation_data.action.fcurves:
+                    if _fc.data_path in ('hide_render','hide_viewport'):
+                        for _kp in _fc.keyframe_points: _kp.interpolation = 'CONSTANT'
+        _bv0 = bool(_bv[0][1])
+        for _o in _tg:
+            _o.hide_render = not _bv0; _o.hide_viewport = not _bv0
 # ---- characters: run the same builder code as char3d.py (one exec per character)
 src=open(HERE+'/char3d.py',encoding='utf-8').read()
 a0=src.index('def rgb(h):'); a1=src.index('# stage')
