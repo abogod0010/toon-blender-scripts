@@ -68,19 +68,23 @@ bsdf.inputs["Base Color"].default_value = (0.34, 0.52, 0.24, 1)
 bsdf.inputs["Roughness"].default_value = 0.95
 ground.data.materials.append(gmat)
 
-# ---------- trees, rocks, flowers ----------
-trees = [("CommonTree_1.glb", -6, 4, 5.2), ("CommonTree_3.glb", 6.5, 5, 4.6),
-         ("BirchTree_2.glb", -9, -2, 4.4), ("CommonTree_1.glb", 9, -1, 5.6),
-         ("CommonTree_3.glb", -3, 7.5, 4.0), ("BirchTree_2.glb", 3.5, 8, 4.8)]
+# ---------- trees, bushes, grass (KayKit Forest, stylised) ----------
+trees = [("Tree_1_A", -6, 4, 5.2), ("Tree_3_A", 6.5, 5, 4.6),
+         ("Tree_2_A", -9, -2, 4.4), ("Tree_1_B", 9, -1, 5.6),
+         ("Tree_4_A", -3, 7.5, 4.0), ("Tree_2_B", 3.5, 8, 4.8)]
 for f, x, y, h in trees:
-    r, o, _ = import_asset(AM.nat(f))
+    r, o, _ = import_asset(AM.forest(f))
     s = norm_scale(o, h)
     place(r, x, y, 0, (x*37) % 360, s)
-for f, x, y, h in [("Rock_1.glb", -2.6, 2.2, 0.45), ("Rock_2.glb", 3.2, 3.0, 0.35),
-                   ("BushBerries_1.glb", 3.4, 1.0, 0.5), ("Flowers.glb", -1.5, 1.5, 0.35),
-                   ("Flowers.glb", 1.0, 2.6, 0.3), ("Grass.glb", -0.5, 2.0, 0.3),
-                   ("Grass.glb", 1.8, -0.5, 0.28), ("Grass.glb", -2.0, -0.8, 0.32),
-                   ("BushBerries_1.glb", -4.5, 1.0, 0.6)]:
+for f, x, y, h in [("Bush_1_A", 3.4, 1.0, 0.5), ("Bush_3_A", -1.5, 1.5, 0.35),
+                   ("Bush_1_A", 1.0, 2.6, 0.3), ("Grass_1_C", -0.5, 2.0, 0.3),
+                   ("Grass_2_C", 1.8, -0.5, 0.28), ("Grass_1_A", -2.0, -0.8, 0.32),
+                   ("Bush_2_A", -4.5, 1.0, 0.6)]:
+    r, o, _ = import_asset(AM.forest(f))
+    s = norm_scale(o, h)
+    place(r, x, y, 0, (x*53) % 360, s)
+# ---------- rocks (Poly Haven, scanned; ground and stone do not clash with stylised geometry) ----------
+for f, x, y, h in [("Rock_1.glb", -2.6, 2.2, 0.45), ("Rock_2.glb", 3.2, 3.0, 0.35)]:
     r, o, _ = import_asset(AM.nat(f))
     s = norm_scale(o, h)
     place(r, x, y, 0, (x*53) % 360, s)
