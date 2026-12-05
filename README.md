@@ -1,0 +1,32 @@
+# toon-blender-scripts
+
+Blender scripts that render 3D scenes and characters for **Toon Studio**, a closed-source program that makes 2D and 3D cartoon films from chat requests.
+
+**Licence: GNU GPL v3 or later** (see `LICENSE`).
+
+## Why this is a separate GPL repo
+
+These scripts use Blender's Python API (`bpy`). Blender's own FAQ says: "If you share or publish Python scripts they have to be made available licensed as GNU GPL as well, if they use Blender Python API calls" (https://www.blender.org/support/faq/, https://www.blender.org/about/license/). So they are published here under the GPL. Toon Studio itself is a separate program. It runs Blender as a separate process (`blender -b -P script -- key=value`), gives it JSON files, and reads PNG files back. It does not link to or import these files, and these files import nothing from Toon Studio. Blender itself is not included here: it is downloaded from blender.org. Images and videos you render are yours.
+
+## What is in it
+
+| File | What it does |
+|---|---|
+| `scene3d.py` | Renders a scene from a scene JSON: set, props, characters, camera shots, lights, optional flat/outline look. |
+| `char3d.py` | Builds one character from a spec JSON and renders a still or an animation. |
+| `kits3d.py` | Builders for parametric props ("kits"). The kit recipes are passed in as a JSON file (`kits=FILE`). Without it, only the built-in props exist. |
+| `scenes/*.py` | Stand-alone example scenes (park, streets, short film). They load CC0 art packs (KayKit, Quaternius, Poly Haven) from `$TOON_ASSETS`. **Not re-run after the split: those packs were not on the test machine.** |
+| `examples/` | A scene, a character and two kit recipes to try everything. |
+| `selftest.py` | Renders the example scene and character and checks that PNGs appear. |
+
+## Run it on its own
+
+1. Install Blender 4.2 LTS from https://www.blender.org/download/ (tested with 4.2.9).
+2. `python3 selftest.py /path/to/blender`
+3. Or by hand: `blender -b -P scene3d.py -- scene=examples/scene_example.json kits=examples/kits_example.json here=. out=/tmp/f_ w=320 h=180 spp=8 still=0.5`
+
+Options: `w`, `h`, `spp`, `step`, `fps`, `engine=EEVEE`, `device=GPU`, `flat=1`, `alpha=1`, `outline=1`, `still=SECONDS`.
+
+## Version
+
+See `VERSION`. Toon Studio checks the files it downloads against a SHA-256 it was built with.

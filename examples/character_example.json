@@ -1,0 +1,30 @@
+{
+ "name": "a-boy-with-a-blue-shirt",
+ "request": "a boy with a blue shirt",
+ "age": "child",
+ "gender": "male",
+ "build": "normal",
+ "skin": "#d9a171",
+ "hair": {
+  "style": "short",
+  "color": "#2a1c14"
+ },
+ "beard": {
+  "style": "none",
+  "color": "#2a1c14"
+ },
+ "mustache": false,
+ "hat": {
+  "style": "none",
+  "color": "#c0392b"
+ },
+ "glasses": false,
+ "outfit": {
+  "style": "shirt",
+  "color": "#2f6fd6",
+  "accent": "#e8b04b"
+ },
+ "eyes": "#3a2a1c",
+ "voice": "rawi",
+ "mood": "friendly"
+}

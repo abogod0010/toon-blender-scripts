@@ -1,0 +1,81 @@
+{
+ "setting": "desert",
+ "dur": 1.0,
+ "chars": [
+  {
+   "id": "king",
+   "spec": {
+    "name": "king",
+    "request": "King",
+    "age": "adult",
+    "gender": "male",
+    "build": "normal",
+    "skin": "#d9a171",
+    "hair": {
+     "style": "short",
+     "color": "#2a1c14"
+    },
+    "beard": {
+     "style": "full",
+     "color": "#2a1c14"
+    },
+    "mustache": false,
+    "hat": {
+     "style": "crown",
+     "color": "#d9a62b"
+    },
+    "glasses": false,
+    "outfit": {
+     "style": "robe",
+     "color": "#7a1f3a",
+     "accent": "#e8b04b"
+    },
+    "eyes": "#3a2a1c",
+    "voice": "rawi",
+    "mood": "friendly"
+   },
+   "x": 0.0,
+   "y": 0.0,
+   "face": 0
+  }
+ ],
+ "props": [
+  {
+   "kind": "camel",
+   "x": 2.0,
+   "y": 1.0,
+   "scale": 1.0
+  },
+  {
+   "kind": "barn",
+   "x": -2.5,
+   "y": 2.5,
+   "scale": 1.0
+  },
+  {
+   "kind": "tv",
+   "x": 0.8,
+   "y": -0.5,
+   "scale": 1.0
+  }
+ ],
+ "actions": [
+  {
+   "who": "king",
+   "type": "wave",
+   "t0": 0.0,
+   "t1": 4.0
+  }
+ ],
+ "shots": [
+  {
+   "t0": 0.0,
+   "t1": 1.0,
+   "kind": "medium",
+   "move": "push"
+  }
+ ],
+ "titles": [],
+ "trans": null,
+ "caption": null
+}

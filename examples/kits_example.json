@@ -1,0 +1,46 @@
+{
+ "camel": {
+  "cat": "animal",
+  "ar": "جمل",
+  "en": "Camel",
+  "kw": [
+   "camel",
+   "جمل",
+   "ناقة"
+  ],
+  "col": "#c9a063",
+  "gen": "quad",
+  "L": 1.4,
+  "T": 0.6,
+  "leg": 1.0,
+  "head": 0.2,
+  "neck": 0.8,
+  "tilt": 0.5,
+  "ear": "cone",
+  "tail": "tuft",
+  "hump": true,
+  "snout": 0.14,
+  "legt_": "thick",
+  "headt": "narrow"
+ },
+ "barn": {
+  "cat": "building",
+  "ar": "حظيرة",
+  "en": "Barn",
+  "kw": [
+   "barn",
+   "حظيرة",
+   "زريبة",
+   "اسطبل"
+  ],
+  "col": "#b4433a",
+  "gen": "building",
+  "w": 3.0,
+  "d": 3.6,
+  "fl": 1,
+  "fh": 2.0,
+  "roof": "gable",
+  "rc": "#6a2e2a",
+  "barn": true
+ }
+}
