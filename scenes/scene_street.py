@@ -6,15 +6,15 @@ Usage: blender -b --python scene_street.py -- <res_x> <res_y> <samples> <out.png
 """
 import bpy, sys, math, os
 import os as _os
-_A = _os.environ.get("TOON_ASSETS", "/tmp")  # folder holding the CC0 packs, see README
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import assetmap as AM
+CITY, CHAR, HDRI = AM.CITY, AM.CHAR, AM.HDRI
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--")+1:]
 RES_X, RES_Y, SAMPLES, OUT = int(argv[0]), int(argv[1]), int(argv[2]), argv[3]
 
-CITY = _A + "/KayKit-City-Builder-Bits-1.0/KayKit-City-Builder-Bits-1.0-main/addons/kaykit_city_builder_bits/Assets/gltf/"
-KNIGHT = "/tmp/KayKit-Character-Pack-Adventures-1.0/KayKit-Character-Pack-Adventures-1.0-main/addons/kaykit_character_pack_adventures/Characters/gltf/Knight.glb"
-HDRI = _A + "/puresky_1k.hdr"
+KNIGHT = CHAR + "Knight.glb"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -118,7 +118,7 @@ place(kroot, 0.05*T, 0.25*T, 0, 12, SCALE_K)  # walking the crosswalk toward cam
 scene.frame_set(26)  # mid-stride
 
 # ---------- second character: Mage idling on the sidewalk ----------
-MAGE = "/tmp/KayKit-Character-Pack-Adventures-1.0/KayKit-Character-Pack-Adventures-1.0-main/addons/kaykit_character_pack_adventures/Characters/gltf/Mage.glb"
+MAGE = CHAR + "Mage.glb"
 mroot, mobjs = import_asset(MAGE)
 mrig = [o for o in mobjs if o.type=='ARMATURE'][0]
 mact = bpy.data.actions.get("Idle.001") or bpy.data.actions.get("Idle")

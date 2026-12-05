@@ -15,7 +15,7 @@ These scripts use Blender's Python API (`bpy`). Blender's own FAQ says: "If you 
 | `scene3d.py` | Renders a scene from a scene JSON: set, props, characters, camera shots, lights, optional flat/outline look. |
 | `char3d.py` | Builds one character from a spec JSON and renders a still or an animation. |
 | `kits3d.py` | Builders for parametric props ("kits"). The kit recipes are passed in as a JSON file (`kits=FILE`). Without it, only the built-in props exist. |
-| `scenes/*.py` | Stand-alone example scenes (park, streets, short film). They load CC0 art packs (KayKit, Quaternius, Poly Haven) from `$TOON_ASSETS`. **Not re-run after the split: those packs were not on the test machine.** |
+| `scenes/*.py` | Stand-alone example scenes (park, streets, short film). Assets come from `assetmap.py`: by default the pinned CC0 set the Toon Studio app downloads into `$TOON_SCENE_ASSETS` (`city/` and `char/` from KayKit, `ph/` models, `tex/` textures and `sky.hdr` from Poly Haven). No Quaternius file is needed. Quaternius animals appear only if you point `$TOON_QUATERNIUS` at a folder you supplied yourself. Run on a machine with the full set: park, street, street_v2, street_night rendered a still, and render_film shot 1 two frames (5 Dec 2026). Not run: the full render_film shots 2 and 3. |
 | `examples/` | A scene, a character and two kit recipes to try everything. |
 | `selftest.py` | Renders the example scene and character and checks that PNGs appear. |
 

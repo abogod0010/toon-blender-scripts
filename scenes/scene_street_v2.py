@@ -10,18 +10,16 @@ blender -b --python scene_street_v2.py -- <res_x> <res_y> <samples> <out.png>
 """
 import bpy, sys, math, os, random
 import os as _os
-_A = _os.environ.get("TOON_ASSETS", "/tmp")  # folder holding the CC0 packs, see README
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import assetmap as AM
+CITY, CHAR, HDRI = AM.CITY, AM.CHAR, AM.HDRI
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--")+1:]
 RES_X, RES_Y, SAMPLES, OUT = int(argv[0]), int(argv[1]), int(argv[2]), argv[3]
 random.seed(7)
 
-CITY = _A + "/KayKit-City-Builder-Bits-1.0/KayKit-City-Builder-Bits-1.0-main/addons/kaykit_city_builder_bits/Assets/gltf/"
-CHAR = _A + "/KayKit-Character-Pack-Adventures-1.0/KayKit-Character-Pack-Adventures-1.0-main/addons/kaykit_character_pack_adventures/Characters/gltf/"
-Q = _A + "/quaternius/"
-ACG = "/tmp/acg/"
-HDRI = _A + "/puresky_1k.hdr"
+ACG = AM.A + "/tex/"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -143,7 +141,7 @@ place(import_asset(CITY + "box_B.gltf")[0], 0.65*T, 1.3*T, 0, 40)
 # trees behind buildings
 for f, x, y, h in [("CommonTree_1.glb", -5.5*T, 3.6*T, 6.5), ("CommonTree_3.glb", 4.8*T, 3.8*T, 5.5),
                    ("BirchTree_2.glb", 1.2*T, 4.2*T, 5.8)]:
-    r, o, _ = import_asset(Q + f)
+    r, o, _ = import_asset(AM.nat(f))
     place(r, x, y, 0, (x*37) % 360, norm_scale(o, h))
 
 # ---------- hero + background characters ----------
@@ -164,17 +162,18 @@ kr, krig = add_char("Knight", -0.15*T, 0.15*T, 25, "Walking_A", 26, 1.7, HIDE_W)
 add_char("Rogue", 1.9*T, 1.35*T, 265, "Walking_A", 40, 1.65, HIDE_W)
 add_char("Barbarian", -1.9*T, 1.4*T, 80, "Idle", 30, 1.8, HIDE_W)
 add_char("Mage", 2.6*T, 1.3*T, 230, "Idle", 55, 1.65, None)
-dr, dog_objs, dog_a = import_asset(Q + "ShibaInu.glb")
-for ob in dog_objs:
-    if ob.name.split('.')[0] == 'Icosphere':
-        ob.hide_render = True; ob.hide_viewport = True
-s = norm_scale(dog_objs, 0.55)
-set_action(dog_a, "Idle_2", dog_objs)
-place(dr, 0.62*T, -0.1*T, 0, 300, s)
-scene.frame_set(26)
+if AM.animal("ShibaInu.glb"):   # optional, user-supplied Quaternius folder only
+    dr, dog_objs, dog_a = import_asset(AM.animal("ShibaInu.glb"))
+    for ob in dog_objs:
+        if ob.name.split('.')[0] == 'Icosphere':
+            ob.hide_render = True; ob.hide_viewport = True
+    s = norm_scale(dog_objs, 0.55)
+    set_action(dog_a, "Idle_2", dog_objs)
+    place(dr, 0.62*T, -0.1*T, 0, 300, s)
+    scene.frame_set(26)
 
 # ---------- foreground occlusion: out-of-focus bush near lens ----------
-r, o, _ = import_asset(Q + "BushBerries_1.glb")
+r, o, _ = import_asset(AM.nat("BushBerries_1.glb"))
 place(r, 1.8*T, -2.1*T, 0, 70, norm_scale(o, 1.0))
 
 # ---------- lighting: golden-hour key + cool rim ----------

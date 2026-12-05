@@ -7,17 +7,15 @@ blender -b --python render_film.py -- <shot 1|2|3> <start> <end> <outdir>
 """
 import bpy, sys, math, os
 import os as _os
-_A = _os.environ.get("TOON_ASSETS", "/tmp")  # folder holding the CC0 packs, see README
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import assetmap as AM
+CITY, CHAR, HDRI = AM.CITY, AM.CHAR, AM.HDRI
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--")+1:]
 SHOT, F0, F1, OUTDIR = int(argv[0]), int(argv[1]), int(argv[2]), argv[3]
 os.makedirs(OUTDIR, exist_ok=True)
 
-CITY = _A + "/KayKit-City-Builder-Bits-1.0/KayKit-City-Builder-Bits-1.0-main/addons/kaykit_city_builder_bits/Assets/gltf/"
-CHAR = _A + "/KayKit-Character-Pack-Adventures-1.0/KayKit-Character-Pack-Adventures-1.0-main/addons/kaykit_character_pack_adventures/Characters/gltf/"
-Q = _A + "/quaternius/"
-HDRI = _A + "/puresky_1k.hdr"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -159,14 +157,14 @@ def build_park_base():
     for f, x, y, h in [("CommonTree_1.glb", -6, 4, 5.2), ("CommonTree_3.glb", 6.5, 5, 4.6),
                        ("BirchTree_2.glb", -9, -2, 4.4), ("CommonTree_1.glb", 9, -1, 5.6),
                        ("CommonTree_3.glb", -3, 7.5, 4.0), ("BirchTree_2.glb", 3.5, 8, 4.8)]:
-        r, o, _ = import_asset(Q + f)
+        r, o, _ = import_asset(AM.nat(f))
         place(r, x, y, 0, (x*37) % 360, norm_scale(o, h))
     for f, x, y, h in [("Rock_1.glb", -2.6, 2.2, 0.45), ("Rock_2.glb", 3.2, 3.0, 0.35),
                        ("BushBerries_1.glb", 3.4, 1.0, 0.5), ("Flowers.glb", -1.5, 1.5, 0.35),
                        ("Flowers.glb", 1.0, 2.6, 0.3), ("Grass.glb", -0.5, 2.0, 0.3),
                        ("Grass.glb", 1.8, -0.5, 0.28), ("Grass.glb", -2.0, -0.8, 0.32),
                        ("BushBerries_1.glb", -4.5, 1.0, 0.6)]:
-        r, o, _ = import_asset(Q + f)
+        r, o, _ = import_asset(AM.nat(f))
         place(r, x, y, 0, (x*53) % 360, norm_scale(o, h))
     place(import_asset(CITY + "bench.gltf")[0], 3.6, 0.4, 0, 205)
     place(import_asset(CITY + "streetlight.gltf")[0], 4.6, 1.6, 0, 0)
@@ -182,7 +180,8 @@ def add_knight(x, y, rot, action):
     return r, rig
 
 def add_animal(fname, want_h, x, y, rot, action):
-    r, o, a = import_asset(Q + fname)
+    if not AM.animal(fname): return None
+    r, o, a = import_asset(AM.animal(fname))
     for ob in o:
         if ob.name.split('.')[0] == 'Icosphere':
             ob.hide_render = True; ob.hide_viewport = True

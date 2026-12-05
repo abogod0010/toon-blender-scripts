@@ -1,21 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 the Toon Studio authors. Free software under the GNU GPL v3 or later, see LICENSE.
-"""Park scene: KayKit people + Quaternius CC0 animals. Cartoon film still.
+"""Park scene: KayKit people + optional user-supplied Quaternius animals (skipped if absent). Cartoon film still.
 Usage: blender -b --python scene_park.py -- <res_x> <res_y> <samples> <out.png>
 """
 import bpy, sys, math, os
 import os as _os
-_A = _os.environ.get("TOON_ASSETS", "/tmp")  # folder holding the CC0 packs, see README
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import assetmap as AM
+CITY, CHAR, HDRI = AM.CITY, AM.CHAR, AM.HDRI
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--")+1:]
 RES_X, RES_Y, SAMPLES, OUT = int(argv[0]), int(argv[1]), int(argv[2]), argv[3]
 
-CITY = _A + "/KayKit-City-Builder-Bits-1.0/KayKit-City-Builder-Bits-1.0-main/addons/kaykit_city_builder_bits/Assets/gltf/"
-CHAR = _A + "/KayKit-Character-Pack-Adventures-1.0/KayKit-Character-Pack-Adventures-1.0-main/addons/kaykit_character_pack_adventures/Characters/gltf/"
-Q = _A + "/quaternius/"
-HDRI = _A + "/puresky_1k.hdr"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -75,7 +73,7 @@ trees = [("CommonTree_1.glb", -6, 4, 5.2), ("CommonTree_3.glb", 6.5, 5, 4.6),
          ("BirchTree_2.glb", -9, -2, 4.4), ("CommonTree_1.glb", 9, -1, 5.6),
          ("CommonTree_3.glb", -3, 7.5, 4.0), ("BirchTree_2.glb", 3.5, 8, 4.8)]
 for f, x, y, h in trees:
-    r, o, _ = import_asset(Q + f)
+    r, o, _ = import_asset(AM.nat(f))
     s = norm_scale(o, h)
     place(r, x, y, 0, (x*37) % 360, s)
 for f, x, y, h in [("Rock_1.glb", -2.6, 2.2, 0.45), ("Rock_2.glb", 3.2, 3.0, 0.35),
@@ -83,7 +81,7 @@ for f, x, y, h in [("Rock_1.glb", -2.6, 2.2, 0.45), ("Rock_2.glb", 3.2, 3.0, 0.3
                    ("Flowers.glb", 1.0, 2.6, 0.3), ("Grass.glb", -0.5, 2.0, 0.3),
                    ("Grass.glb", 1.8, -0.5, 0.28), ("Grass.glb", -2.0, -0.8, 0.32),
                    ("BushBerries_1.glb", -4.5, 1.0, 0.6)]:
-    r, o, _ = import_asset(Q + f)
+    r, o, _ = import_asset(AM.nat(f))
     s = norm_scale(o, h)
     place(r, x, y, 0, (x*53) % 360, s)
 
@@ -110,7 +108,8 @@ mr, mo = add_character("Mage", 1.7, 1.6, 240, "Cheer", 20, None)
 
 # ---------- animals (Quaternius) ----------
 def add_animal(fname, want_h, x, y, rot, action, frame):
-    r, o, a = import_asset(Q + fname)
+    if not AM.animal(fname): return None
+    r, o, a = import_asset(AM.animal(fname))
     for ob in o:
         if ob.name.split('.')[0] == 'Icosphere':
             ob.hide_render = True; ob.hide_viewport = True
