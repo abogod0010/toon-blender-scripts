@@ -121,9 +121,9 @@ for f, x, y, h in [("Bush_1_A", 3.4, 1.0, 0.5), ("Bush_3_A", -1.5, 1.5, 0.35),
     r, o, _ = import_asset(AM.forest(f))
     s = norm_scale(o, h)
     place(r, x, y, 0, (x*53) % 360, s)
-# ---------- rocks (Poly Haven, scanned; ground and stone do not clash with stylised geometry) ----------
-for f, x, y, h in [("Rock_1.glb", -2.6, 2.2, 0.45), ("Rock_2.glb", 3.2, 3.0, 0.35)]:
-    r, o, _ = import_asset(AM.nat(f))
+# ---------- rocks (KayKit Forest, stylised: the last photoreal thing leaves the frame) ----------
+for f, x, y, h in [("Rock_3_H", -2.6, 2.2, 0.55), ("Rock_3_E", 3.2, 3.0, 0.50)]:
+    r, o, _ = import_asset(AM.forest(f))
     s = norm_scale(o, h)
     place(r, x, y, 0, (x*53) % 360, s)
 
