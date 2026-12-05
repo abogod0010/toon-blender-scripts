@@ -59,13 +59,51 @@ def set_action(newa, suffix, objs):
     rig[0].animation_data.action = act
 
 # ---------- ground ----------
+# A real surface, not a colour: the pinned Poly Haven leafy-grass material (scanned ground does not clash with stylised geometry),
+# varied at two scales by a noise ramp, with ambient occlusion darkening where objects meet it.
 bpy.ops.mesh.primitive_plane_add(size=200)
 ground = bpy.context.object
 gmat = bpy.data.materials.new("grass")
 gmat.use_nodes = True
-bsdf = gmat.node_tree.nodes["Principled BSDF"]
-bsdf.inputs["Base Color"].default_value = (0.34, 0.52, 0.24, 1)
-bsdf.inputs["Roughness"].default_value = 0.95
+nt = gmat.node_tree
+bsdf = nt.nodes["Principled BSDF"]
+TEX = os.path.join(AM.A, "tex", "Grass004", "Grass004_1K-JPG_%s.jpg")
+tc = nt.nodes.new("ShaderNodeTexCoord")
+mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (0.35, 0.35, 0.35)
+nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+img = nt.nodes.new("ShaderNodeTexImage")
+try: img.image = bpy.data.images.load(TEX % "Color")
+except Exception: img.image = None
+nt.links.new(mp.outputs["Vector"], img.inputs["Vector"])
+# broad tonal variation: two greens over the whole park, so the ground is never one value
+nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 0.05; nz.inputs["Detail"].default_value = 3.0
+ramp = nt.nodes.new("ShaderNodeValToRGB")
+ramp.color_ramp.elements[0].position = 0.36; ramp.color_ramp.elements[0].color = (0.13, 0.20, 0.08, 1)
+ramp.color_ramp.elements[1].position = 0.66; ramp.color_ramp.elements[1].color = (0.40, 0.52, 0.24, 1)
+nt.links.new(mp.outputs["Vector"], nz.inputs["Vector"])
+nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
+mix = nt.nodes.new("ShaderNodeMixRGB"); mix.blend_type = "MIX"; mix.inputs["Fac"].default_value = 0.45
+if img.image is not None: nt.links.new(img.outputs["Color"], mix.inputs["Color1"])
+else: mix.inputs["Color1"].default_value = (0.30, 0.42, 0.20, 1)
+nt.links.new(ramp.outputs["Color"], mix.inputs["Color2"])
+ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.inputs["Distance"].default_value = 0.45
+aom = nt.nodes.new("ShaderNodeMixRGB"); aom.blend_type = "MULTIPLY"; aom.inputs["Fac"].default_value = 1.0
+nt.links.new(mix.outputs["Color"], aom.inputs["Color1"]); nt.links.new(ao.outputs["Color"], aom.inputs["Color2"])
+nt.links.new(aom.outputs["Color"], bsdf.inputs["Base Color"])
+nrm = nt.nodes.new("ShaderNodeTexImage")
+try: nrm.image = bpy.data.images.load(TEX % "NormalGL")
+except Exception: nrm.image = None
+if nrm.image is not None:
+    nmap = nt.nodes.new("ShaderNodeNormalMap"); nmap.inputs["Strength"].default_value = 0.8
+    nt.links.new(mp.outputs["Vector"], nrm.inputs["Vector"])
+    nt.links.new(nrm.outputs["Color"], nmap.inputs["Color"]); nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+rgh = nt.nodes.new("ShaderNodeTexImage")
+try: rgh.image = bpy.data.images.load(TEX % "Roughness")
+except Exception: rgh.image = None
+if rgh.image is not None:
+    nt.links.new(mp.outputs["Vector"], rgh.inputs["Vector"]); nt.links.new(rgh.outputs["Color"], bsdf.inputs["Roughness"])
+else:
+    bsdf.inputs["Roughness"].default_value = 0.95
 ground.data.materials.append(gmat)
 
 # ---------- trees, bushes, grass (KayKit Forest, stylised) ----------
