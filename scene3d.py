@@ -213,8 +213,72 @@ def build_panda():
     tools['basket']=[tpart(cyl,(0,0,-0.16),(1,1,1),'#c9a95e',radius=0.16,depth=0.22)]+[tpart(sph,(math.cos(a*2.1)*0.09,math.sin(a*2.1)*0.09,-0.05),(0.07,0.07,0.07),'#d8c25a') for a in range(3)]
     return {'ALL':ALL,'S':1.0,'bw':0.52,'hz':2.05,'mouth':mouth,'ARM0':ARM0,'ARM1':ARM1,'HEAD0':HEAD0,'HEAD1':HEAD1,'hands':HANDS,'tools':tools,'lids':LIDS,'brows':BROWS}
 
+
+# ---- rigged characters (glTF with an armature and named clips), e.g. the CC0 KayKit knight.  scene JSON: {"id":"k","rig":{"glb":"/path/Knight.glb","show":["1H_Sword"]},"x":0,"y":0,"face":0}
+RIG_HIDE=('1H_Sword','1H_Sword_Offhand','2H_Sword','Badge_Shield','Icosphere','Rectangle_Shield','Round_Shield','Spike_Shield')
+RIG_CLIP={'idle':'Idle_Rig','talk':'Idle_Rig','walk':'Walking_A_Rig','run':'Running_A_Rig','jump':'Jump_Full_Short_Rig','dance':'Cheer_Rig','wave':'Cheer_Rig','react':'Hit_A_Rig','teach':'Interact_Rig','sow':'Use_Item_Rig','hoe':'Use_Item_Rig','water':'Use_Item_Rig'}
+def rig_natural_speed(arm,act,fps):
+    """metres per second a clip travels: mean speed of the planted foot, measured on the posed bones (so a walk can be matched to the distance it covers)"""
+    ad=arm.animation_data_create(); ad.action=act; f0,f1=int(act.frame_range[0]),int(act.frame_range[1]); feet=[b for b in arm.pose.bones if b.name.lower() in ('foot.l','foot.r','foot_l','foot_r','footl','footr')] or [b for b in arm.pose.bones if 'foot' in b.name.lower() and 'control' not in b.name.lower() and 'ik' not in b.name.lower()]
+    if not feet or f1<=f0: ad.action=None; return None
+    tr={b.name:[] for b in feet}
+    for f in range(f0,f1+1):
+        sc.frame_set(f)
+        for b in feet: tr[b.name].append((arm.matrix_world@b.matrix).translation.copy())
+    ad.action=None; vs=[]
+    for n,pts in tr.items():
+        zmin=min(p.z for p in pts); st=[abs(b.y-a.y)*fps for a,b in zip(pts,pts[1:]) if a.z<zmin+0.02 and b.z<zmin+0.02]   # planted-foot speed
+        if st: vs.append(sum(st)/len(st))
+    return (sum(vs)/len(vs)) if vs else None
+def build_rigged(ch):
+    cfg=ch['rig']; before=set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=cfg['glb']); new=[o for o in bpy.data.objects if o not in before]
+    arm=[o for o in new if o.type=='ARMATURE'][0]; show=set(cfg.get('show') or [])
+    for o in new:
+        if o.name in RIG_HIDE and o.name not in show: o.hide_render=True; o.hide_viewport=True
+    root=empty((0,0,0)); arm.parent=root
+    acts={a.name:a for a in bpy.data.actions}
+    for o in new:
+        if o.animation_data and o.animation_data.action and o.type!='ARMATURE': pass
+    ad=arm.animation_data_create(); ad.action=None
+    nat={}
+    for k in ('walk','run'):
+        a=acts.get(RIG_CLIP[k]); nat[k]=rig_natural_speed(arm,a,fps) if a else None
+    zs=[(o.matrix_world@mathutils.Vector(v)).z for o in new if o.type=='MESH' and not o.hide_render for v in o.bound_box]
+    H=max(zs) if zs else 1.8
+    root.location=(ch['x'],ch['y'],0); root.rotation_euler=(0,0,math.radians(ch.get('face',0)))
+    mouth=empty((0,0,0),root); mouth.scale=(0.1,0.1,0.1)
+    c=dict(root=root,arms=[empty((0,0,0),root),empty((0,0,0),root)],head=empty((0,0,0),root),mouth=mouth,S=1.0,hz=H,x=ch['x'],y=ch['y'],face=math.radians(ch.get('face',0)),mouth0=tuple(mouth.scale),tools={},lids=[],brows=[],rig=dict(arm=arm,acts=acts,nat=nat,tracks=0))
+    base=acts.get(RIG_CLIP['idle'])
+    if base: rig_strip(c,base,0.0,dur,1.0,'idle',base_track=True)
+    return c
+def rig_strip(c,act,t0,t1,rate,name,base_track=False):
+    """play `act` over [t0,t1] seconds, looping, at `rate` x its natural speed (own NLA track, 4-frame blends)"""
+    R=c['rig']; ad=R['arm'].animation_data; tr=ad.nla_tracks.new(); tr.name=name
+    n=max(1.0,act.frame_range[1]-act.frame_range[0]); st=F(t0); en=max(st+2,F(t1)); sc_=1.0/max(0.05,rate)
+    stp=tr.strips.new(name,st,act); stp.scale=sc_; stp.repeat=max(1.0,(en-st)/(n*sc_)); stp.frame_end=en
+    if not base_track: stp.blend_in=min(4,(en-st)//3); stp.blend_out=min(4,(en-st)//3)
+    stp.extrapolation='HOLD_FORWARD' if base_track else 'NOTHING'
+    R['tracks']+=1; return stp
+def rig_action(c,ac):
+    ty=ac['type']; t0=float(ac['t0']); t1=min(dur,float(ac['t1'])); r=c['root']; R=c['rig']
+    if ty in('walk','run'):
+        tx,ty_=ac['to'] if ac.get('to') else (c['x'],c['y']); sx_,sy_=c['x'],c['y']; D=math.hypot(tx-sx_,ty_-sy_)
+        ang=math.atan2(tx-sx_,-(ty_-sy_)) if D>0.01 else c['face']
+        r.location=(sx_,sy_,0); r.rotation_euler=(0,0,c['face']); key(r,'location',t0); key(r,'rotation_euler',t0)
+        r.rotation_euler=(0,0,ang); key(r,'rotation_euler',min(t0+0.3,t1)); r.location=(tx,ty_,0); key(r,'location',t1); lin(r)
+        act=R['acts'].get(RIG_CLIP[ty]); v0=R['nat'].get(ty); v=D/max(0.01,t1-t0)
+        rate=1.0 if not v0 or D<0.01 else min(2.5,max(0.4,v/v0))
+        if v0 and D>=0.01 and abs(rate-v/v0)>1e-6: print('rig: speed',round(v,2),'m/s is outside what the %s clip can match (natural %.2f); feet will slide'%(ty,v0))
+        if act: rig_strip(c,act,t0,t1,rate,'%s_%d'%(ty,R['tracks']))
+        c['x'],c['y'],c['face']=tx,ty_,ang; return
+    if ty=='turn':
+        r.rotation_euler=(0,0,c['face']); key(r,'rotation_euler',t0); c['face']=math.radians(ac.get('deg',180)); r.rotation_euler=(0,0,c['face']); key(r,'rotation_euler',t1); return
+    act=R['acts'].get(RIG_CLIP.get(ty,'Idle_Rig'))
+    if act: rig_strip(c,act,t0,t1,float(ac.get('speed',1.0)),'%s_%d'%(ty,R['tracks']))
 CH={}
 for ch in SC.get('chars',[]):
+    if ch.get('rig'): CH[ch['id']]=build_rigged(ch); continue
     if (ch.get('spec') or {}).get('animal')=='panda':
         ns=build_panda()
     else:
@@ -280,6 +344,7 @@ for ac in SC.get('actions',[]):
     if not c: continue
     t0=float(ac['t0']); t1=min(dur,float(ac['t1'])); ty=ac['type']; r=c['root']
     pos=lambda: tuple(r.location)
+    if c.get('rig'): rig_action(c,ac); continue
     if ty=='walk':
         tx,ty_=ac['to']; sx_,sy_=c['x'],c['y']; ang=math.atan2(tx-sx_,-(ty_-sy_)) if (abs(tx-sx_)+abs(ty_-sy_))>0.01 else c['face']
         r.location=(sx_,sy_,0); r.rotation_euler=(0,0,c['face']); key(r,'location',t0); key(r,'rotation_euler',t0)
@@ -488,5 +553,15 @@ except Exception as e:
 sc.render.film_transparent=bool(args.get('alpha'))
 sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_mode='RGBA' if args.get('alpha') else 'RGB'; sc.render.use_overwrite=False; sc.render.use_placeholder=True
 sc.frame_step=int(args.get('step',1)); sc.render.filepath=args['out']
+if args.get('probe'):
+    # measurement mode (no render): world positions of every foot bone and the root, per frame, for tests
+    out={}
+    for cid,c in CH.items():
+        if not c.get('rig'): continue
+        arm=c['rig']['arm']; feet=[b for b in arm.pose.bones if b.name.lower() in ('foot.l','foot.r','foot_l','foot_r','footl','footr')] or [b for b in arm.pose.bones if 'foot' in b.name.lower() and 'control' not in b.name.lower() and 'ik' not in b.name.lower()]; rows=[]
+        for f in range(sc.frame_start,sc.frame_end+1):
+            sc.frame_set(f); rows.append({'f':f,'root':list(c['root'].matrix_world.translation),'feet':{b.name:list((arm.matrix_world@b.matrix).translation) for b in feet}})
+        out[cid]={'fps':fps,'rows':rows,'natural':c['rig']['nat']}
+    json.dump(out,open(args['probe'],'w')); sys.exit(0)
 if args.get('still'): sc.frame_set(F(float(args['still']))); sc.render.filepath=args['out']; bpy.ops.render.render(write_still=True)
 else: bpy.ops.render.render(animation=True)
