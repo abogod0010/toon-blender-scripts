@@ -586,5 +586,32 @@ if args.get('probe'):
             sc.frame_set(f); rows.append({'f':f,'root':list(c['root'].matrix_world.translation),'feet':{b.name:list((arm.matrix_world@b.matrix).translation) for b in feet}})
         out[cid]={'fps':fps,'rows':rows,'natural':c['rig']['nat'],'preflight':c['rig']['pre'],'map':c['rig']['map']}
     json.dump(out,open(args['probe'],'w')); sys.exit(0)
+if args.get('bladeprobe'):
+    # blade_visible probe, no render: hide_render per frame for every animated prop, the keyframe
+    # interpolation, and the character's evaluated vertex coordinates at the last frame, so that
+    # "hiding the blade does not touch the pose" is a number and not an opinion.
+    import json as _j
+    _props=[o for o in bpy.data.objects if o.animation_data and o.animation_data.action
+            and any(fc.data_path=='hide_render' for fc in o.animation_data.action.fcurves)]
+    _interp=set()
+    for o in _props:
+        for fc in o.animation_data.action.fcurves:
+            if fc.data_path=='hide_render':
+                for kp in fc.keyframe_points: _interp.add(kp.interpolation)
+    _rows=[]
+    for f in range(sc.frame_start, sc.frame_end+1):
+        sc.frame_set(f)
+        _rows.append({'f': f, 'hidden': {o.name: bool(o.hide_render) for o in _props}})
+    sc.frame_set(sc.frame_end)
+    _d=bpy.context.evaluated_depsgraph_get(); _verts={}
+    for o in bpy.data.objects:
+        if o.type=='MESH':
+            e=o.evaluated_get(_d); m=e.to_mesh()
+            _verts[o.name]=[[round(float(c),6) for c in v.co] for v in m.vertices]
+            e.to_mesh_clear()
+    _j.dump({'frames': _rows, 'interp': sorted(_interp), 'props': [o.name for o in _props],
+             'verts_last_frame': _verts}, open(args['bladeprobe'],'w'))
+    print('BLADE PROBE written:', args['bladeprobe'], 'props', [o.name for o in _props], 'interp', sorted(_interp))
+    sys.exit(0)
 if args.get('still'): sc.frame_set(F(float(args['still']))); sc.render.filepath=args['out']; bpy.ops.render.render(write_still=True)
 else: bpy.ops.render.render(animation=True)
