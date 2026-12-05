@@ -167,6 +167,18 @@ PROPPOS={}
 for pr in SC.get('props',[]):
     e=empty((pr['x'],pr['y'],0)); _sp=pr.get('spec') or {}; _k=pr.get('scale',1)*_sp.get('scl',1); e.scale=(_k*_sp.get('sx',1),_k*_sp.get('sy',1),_k*_sp.get('sz',1))
     (_mkbuilder(pr['spec']) if pr.get('spec') else (BUILD.get(pr['kind']) or b_ball))(e,pr.get('color') or '#c08040'); PROPPOS[pr['kind']]=(pr['x'],pr['y'])
+    # blade_visible: per-frame visibility for a weapon that has no scabbard (draw / sheathe). It is an
+    # animation channel, not a setting: the keys are STEPPED, because a blade appears on a frame.
+    # Hiding the blade does not touch the hand pose; the clip keeps the hand closed, so the draw reads.
+    _bv = pr.get('blade_visible')
+    if _bv:
+        for _f, _vis in _bv:
+            e.hide_render = not bool(_vis); e.hide_viewport = not bool(_vis)
+            e.keyframe_insert('hide_render', frame=int(_f)); e.keyframe_insert('hide_viewport', frame=int(_f))
+        if e.animation_data and e.animation_data.action:
+            for _fc in e.animation_data.action.fcurves:
+                for _kp in _fc.keyframe_points: _kp.interpolation = 'CONSTANT'
+        _bv0 = bool(_bv[0][1]); e.hide_render = not _bv0; e.hide_viewport = not _bv0
 # ---- characters: run the same builder code as char3d.py (one exec per character)
 src=open(HERE+'/char3d.py',encoding='utf-8').read()
 a0=src.index('def rgb(h):'); a1=src.index('# stage')
